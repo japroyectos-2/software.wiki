@@ -1,0 +1,1 @@
+En este lenguaje de programación, se espera crear la totalidad de la interfaz final donde se mostrará en ella la unión y funcionamiento de los sensores a utilizar en la estación meteorológica.
