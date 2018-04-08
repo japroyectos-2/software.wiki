@@ -1,3 +1,7 @@
+# Interfaz:
+
+![Interfaz](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Interfaz.PNG)
+
 ## Documentación:
 Para recibir la señal proveniente del microcontrolador, se usó la libreria **_"Serial"_** suministrada por Processing que cuenta con funciones especificas para realizar la comunicación serial entre el microcontrolador y el computador.
 
@@ -7,7 +11,7 @@ El protocolo de información utilizado, envía un bloque de datos, en el que se 
 
 **IMAGEN 1**
 
-**IMAGEN 2**
+https://github.com/japroyectos-2/software/blob/master/Images/Processing/Decode_Function.PNG
 
 La interfaz creada cuenta con una brújula junto un indicador de velocidad, un termómetro y una alerta de sismos. 
 
@@ -25,7 +29,7 @@ Se encarga de mostrar la temperatura del clima, luego de ser calculada gracias a
 
 ### Alerta de sismos:
 
-Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en el sensor acelerómetro, básicamente la interfaz cambia a un color rojo en señal de que ha ocurrido un sismo. El código utilizado se muestra a continuación:
+Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en el sensor acelerómetro, básicamente la interfaz cambia a un color rojo en señal de que ha ocurrido un sismo. El cambio en la interfaz se muestra a continuación:
 
-**IMAGEN 4**
+https://github.com/japroyectos-2/software/blob/master/Images/Processing/Sismo.PNG
 
