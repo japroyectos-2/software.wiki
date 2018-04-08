@@ -5,14 +5,27 @@ El algoritmo creado interpreta los parámetros recibidos y procede a mostrar est
 
 El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica envíada por el microcontrolador. Para la decodificación de este bloque se creó una maquina de estados que comienza a funcionar a partir de que se detecta el inicio de un bloque de datos **_(Estado 1: Cabecera)_**. Luego se guarda el byte siguiente en la variable `con1`, correspondiente a los 8 bits menos significativos del primer dato recibido **_(Estado 2: Byte 1)_**, posteriormente, se guarda el byte siguiente en la variable `con2`, correspondiente a los 8 bits más significativos del primer dato recibido **_(Estado 3: Byte 2 y Decodificación)_**, en este estado como ya se tienen los 2 bytes correspondientes al dato, estos son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido para ser usado en la interfaz. Así mismo, en los siguientes estados se realiza el mismo procedimiento explicado hasta que el bloque de datos ha sido decodificado por completo. El código se muestra a continuación:
 
-![Decode Function](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/Decode_Function.PNG)
+**IMAGEN 1**
 
-La interfaz creada cuenta con una brújula, un indicador de velocidad, un termómetro y una alerta de sismos. 
+**IMAGEN 2**
+
+La interfaz creada cuenta con una brújula junto un indicador de velocidad, un termómetro y una alerta de sismos. 
 
 ### Brújula:
 
 Se encarga de mostrar la dirección del viento detectado por los sensores de ultrasonido, sea Norte, Sur, Este, Oeste o cualquier combinación entre ellos, se tomó el [algoritmo de un prototipo](https://forum.processing.org/one/topic/artificial-horizon-compass-18-4-2013.html) de brújula ya implementado en Processing y se le hizo el ajuste pertinente para los objetivos del proyecto. 
 
-Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void CircularScale()`, `void showDegreesB()`. Donde las tres primeras se encargan de dibujar la estructura de la brújula y la cuarta de mostrar los valores en grados de la dirección del viento y la velocidad de este.
+Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void CircularScale()` y `void showDegreesB()`. Donde las tres primeras se encargan de pintar la estructura de la brújula en la interfaz y la cuarta de mostrar los valores en grados de la dirección del viento y la velocidad de este.
 
+### Termómetro:
+
+Se encarga de mostrar la temperatura del clima, luego de ser calculada gracias a los valores obtenidos por los sensores. Este cuenta con las funciones: `void thermometer()` y `void ShowDegreesT()`. Donde la primera función se encarga de pintar un termómetro en la interfaz, usando las funciones `rect()` y `ellipse()` que se encuentran disponibles en la [documentación](https://processing.org/reference/) de Processing y la segunda función muestra el valor en grados centígrados que se muestra en el termómetro. El código utilizado se muestra a continuación:
+
+**IMAGEN 3**
+
+### Alerta de sismos:
+
+Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en el sensor acelerómetro, básicamente la interfaz cambia a un color rojo en señal de que ha ocurrido un sismo. El código utilizado se muestra a continuación:
+
+**IMAGEN 4**
 
