@@ -1,1 +1,0 @@
-En este lenguaje de programación, se hizo una primera "interfaz" en la que se recogían una serie de datos recibidos del demoqe y luego estos eran impresos por pantalla, no era útil ya que no era información en tiempo real, por lo que se decidió seguir trabajando en Processing.
