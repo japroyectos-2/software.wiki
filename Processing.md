@@ -33,3 +33,4 @@ Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en
 
 ![Sismo](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Sismo.PNG)
 
+Para descarga del algoritmo empleado en Processing. [Click aquí](https://github.com/japroyectos-2/software/tree/master/Processing/Interfaz)
