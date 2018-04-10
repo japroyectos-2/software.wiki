@@ -23,7 +23,8 @@ int decode(byte con1, byte con2){
   code = aux4 >> 1;
 
   return code;
-}```
+}
+```
 
 ![Decode function](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Decode_Function.PNG)
 
