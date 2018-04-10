@@ -11,7 +11,7 @@ El protocolo de información utilizado, envía un bloque de datos, en el que se 
 
 **IMAGEN 1**
 
-```// Decodificar protocolo.
+```
 int decode(byte con1, byte con2){
   int aux1, aux2, aux3, aux4, code;
   
@@ -23,7 +23,7 @@ int decode(byte con1, byte con2){
   code = aux4 >> 1;
 
   return code;
-} // decode()```
+}```
 
 ![Decode function](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Decode_Function.PNG)
 
