@@ -12,7 +12,7 @@ El protocolo de información utilizado, envía un bloque de datos, en el que se 
 ```
 // Loop infinito.
 void serialEvent(Serial Port){
-  byte[] in = new byte[7];   // Arreglo de bytes de entrada. DEBE SER DE TAMAÑO 5 PARA DOS ANALÓGICOS.
+  byte[] in = new byte[7];   // Arreglo de bytes de entrada.
   Port.readBytes(in);        // Leer paquete de bytes de entrada.
   
   for(int i=0;i<3;i++){   // Localizar la cabecera. CAMBIAR A 5 PARA DOS ANALÓGICOS.
@@ -32,16 +32,8 @@ void serialEvent(Serial Port){
           
         case 3:           // Parados en Byte 2 de Analógico 1.
           con2 = in[i];   // Se obtiene Byte 2.
-          buffer1 = (long)(0.059605*(256*con1)+con2);
-          //for(j=0;j<30;j++){
-          //  bufferAux[j]=
-          //}  
-          //buffer1=decode(con1,con2);
-          //if(buffer1 < 1000 && buffer1<3300){
-            print("Tiempo1: ");
-            println(buffer1);
-          //}
-          buf1.append(decode(con1,con2)); // Guardar decodificación de valores en la lista de analógico 1.
+          buffer1 = decode(con1,con2);
+          buf1.append(decode(buffer1); // Guardar decodificación de valores en la lista de analógico 1.
           estado = 4;
           break;
           
@@ -53,36 +45,26 @@ void serialEvent(Serial Port){
           
         case 5:           // Parados en Byte 2 de Analógico 2.
           con4 = in[i];   // Se obtiene Byte 4.
-          buffer2 = (long)(0.059605*(256*con1)+con2);
-          //if(buffer2 > 300 && buffer2<2800){
-          //  print("Tiempo2: ");
-          //  println(buffer2);
-          //}
-          buf2.append(decode(con1,con2)); // Guardar decodificación de valores en la lista de analógico 1.
+          buffer2=decode(con3,con4);
+          buf2.append(buffer2); // Guardar decodificación de valores en la lista de analógico 2.
           parameters(time, time1, time2);
-          estado = 1;
+          estado = 6;
           break;
           
         case 6:           // Parados en Byte 1 de Analógico 3.
           con5 = in[i];   // Se obtiene Byte 3.
-          // decodificar digitales 3 y 4
           estado = 7;
           break;
           
         case 7:           // Parados en Byte 2 de Analógico 3.
           con6 = in[i];   // Se obtiene Byte 4.
           buffer3=decode(con5,con6);
-          //if(buffer2 > 300){
-          //  print("Tiempo2: ");
-          //  println(buffer2);
-          //}
           buf3.append(buffer3); // Guardar decodificación de valores en la lista de analógico 3.
           estado = 1;
           break;  
       } // switch()    
     } // if()
 ```
-
 ```
 // Decodificar protocolo.
 int decode(byte con1, byte con2){
@@ -98,6 +80,39 @@ int decode(byte con1, byte con2){
   return code;
 }// decode()
 ```
+En el momento que ya se han recibido los valores de tiempo que llegan del microcontrolador, se llama a la función `void parameters(float tiempo, float tiempo1, float tiempo2)`, donde se realiza el procesamiento de los tiempos recibidos, `float tiempo` se refiere al tiempo de vuelo de umbral, que es lo observado en el osciloscopio cuando el sistema se encuentra sin ningún tipo de viento en ninguna dirección, `float tiempo1` se refiere al tiempo de vuelo recibido de los ultrasonidos Norte-Sur y `float tiempo2` se refiere al tiempo de vuelo recibido de los ultrasonidos Este-Oeste. Entre los parámetros que se cálculan en esta función estan: velocidad y dirección del viento, temperatura y velocidad del sonido. El código se muestra a continuación:
+
+```
+// Calculo de parámetros.
+void parameters(float tiempo, float tiempo1, float tiempo2){
+  
+  // Para cálculo de la velocidad del viento.
+  vx = (distance*(tiempo1-tiempo))/(2*tiempo1*tiempo);
+  vy = (distance*(tiempo2-tiempo))/(2*tiempo2*tiempo);
+  v = sqrt(pow(vx,2)+pow(vy,2));
+  
+  // Para cálculo de la dirección del viento.
+  if(tiempo1>tiempo && tiempo2<tiempo){
+    angle = ((180*(atan(vy/vx)))/PI) + 180;
+  }
+  if(tiempo1<tiempo && tiempo2>tiempo){
+    angle = ((180*(atan(vy/vx)))/PI);  
+  }
+  if(tiempo1>tiempo && tiempo2>tiempo){
+    angle = ((180*(atan(vy/vx)))/PI) + 180;  
+  }
+  if(tiempo1<tiempo && tiempo2<tiempo){
+    angle = ((180*(atan(vy/vx)))/PI);
+  } 
+  
+  // Para el cálculo de la temperatura.
+  temperature = (pow((distance*(tiempo1+tiempo))/(40*tiempo1*tiempo),2)) - 273;
+  
+  // Para el cálculo de la velocidad del sonido.
+  sound = (distance*(tiempo1+tiempo))/(2*tiempo1*tiempo);
+} // parameters()
+```
+
 La interfaz creada cuenta con una brújula junto un indicador de velocidad, un termómetro y una alerta de sismos. 
 
 ### Brújula:
@@ -109,8 +124,49 @@ Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void 
 ### Termómetro:
 
 Se encarga de mostrar la temperatura del clima, luego de ser calculada gracias a los valores obtenidos por los sensores. Este cuenta con las funciones: `void thermometer()` y `void ShowDegreesT()`. Donde la primera función se encarga de pintar un termómetro en la interfaz, usando las funciones `rect()` y `ellipse()` que se encuentran disponibles en la [documentación](https://processing.org/reference/) de Processing y la segunda función muestra el valor en grados centígrados que se muestra en el termómetro. El código utilizado se muestra a continuación:
+```
+// Interfaz del termómetro.
+void thermometer()
+{
+ int i;
+ int N = (int)map(temperature,-59,86,380,0);
+ 
+ scale(ThermometerMagnificationFactor); 
 
-**IMAGEN 3**
+ // Relleno de gris
+ fill (120,120,120);
+
+ // Creación del termostato.
+ rectMode(CORNER);
+ rect(680, 60, 70, 392);
+ ellipse (715, 500, 120, 120);
+  
+ // Reservorio de color azul.
+ fill(0, 0, 100);
+ ellipse (715, 500, 100, 100);
+ rect(690,450,50,10); // RELLENO
+ 
+ // Reservorio a llenarse dependiendo de los grados.
+ rect(690, 70+N, 50, 380-N);  // PINTA EL VALOR EN GRADOS.
+ 
+ // Lineas de medida. 
+ fill(0);
+ for(i=1;i<=13;i++){
+   rect(700,(i*30+40),40,3); // RELLENO
+ }
+ ShowDegreesT();
+} // thermometer()
+
+// Valor a mostrar debajo del termómetro en °C
+void ShowDegreesT() 
+{ 
+  int temperature1=round(temperature); 
+  textAlign(CORNER);   
+  textSize(21); 
+  fill(255); 
+  text("Degrees:  "+temperature1+"°C", 650, 575, 500, 60); 
+} // ShowDegreesT()
+```
 
 ### Alerta de sismos:
 
