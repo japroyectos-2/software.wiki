@@ -8,7 +8,7 @@ Para recibir la señal proveniente del microcontrolador, se usó la libreria **_
 El algoritmo creado interpreta los parámetros recibidos y procede a mostrar estos en su lugar correspondiente en la interfaz. Ya que los parámetros obtenidos llegan como un bloque de datos, es necesario decodificar estos.
 
 El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica enviada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial se va a ejecutar. Dentro de esta función se encuentra una maquina de estados que comienza a funcionar a partir de que se detecta el inicio de un bloque de datos **_(Estado 1: Cabecera)_**. Luego se guarda el byte siguiente en la variable `con1`, correspondiente a los 8 bits más significativos del primer dato recibido **_(Estado 2: Byte 1)_**, posteriormente, se guarda el byte siguiente en la variable `con2`, correspondiente a los 8 bits menos significativos del primer dato recibido **_(Estado 3: Byte 2 y time1)_**, en este estado como ya se tienen los 2 bytes correspondientes al dato, estos son sumados para así obtener el tiempo de vuelo correspondiente a Norte-Sur `time1`. Así mismo, en los siguientes estados se realiza el mismo procedimiento explicado hasta que el bloque de datos ha sido decodificado por completo. Con los siguientes dos estados, se obtiene el tiempo de vuelo correspondiente a Este-Oeste `time2`. En los siguientes dos estados se recibe el dato enviado por el sensor acelerómetro el cual viene siguiendo los parámetros del protocolo implementado, es por esto, que luego de tener los dos bytes `con5` y `con6`, estos son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido para ser usado en la interfaz.  El código se muestra a continuación:
-```
+``` Java
 // Loop infinito.
 void serialEvent(Serial Port){
   byte[] in = new byte[7];   // Arreglo de bytes de entrada. DEBE SER DE TAMAÑO 5 PARA DOS ANALÓGICOS.
@@ -73,7 +73,7 @@ void serialEvent(Serial Port){
   } // loop for()
 }  // serialEvent();
 ```
-```
+``` Java
 // Decodificar protocolo.
 int decode(byte con1, byte con2){
   int aux1, aux2, aux3, aux4, code;
@@ -89,7 +89,7 @@ int decode(byte con1, byte con2){
 }// decode()
 ```
 En el momento que ya se han recibido los valores de tiempo que llegan del microcontrolador, se llama a la función `void parameters(float tiempo, float tiempo1, float tiempo2)`, donde se realiza el procesamiento de los tiempos recibidos, `float tiempo` se refiere al tiempo de vuelo de umbral, que es lo observado en el osciloscopio cuando el sistema se encuentra sin ningún tipo de viento en ninguna dirección, `float tiempo1` se refiere al tiempo de vuelo recibido de los ultrasonidos Norte-Sur y `float tiempo2` se refiere al tiempo de vuelo recibido de los ultrasonidos Este-Oeste. Entre los parámetros que se cálculan en esta función estan: velocidad y dirección del viento, temperatura y velocidad del sonido. El código se muestra a continuación:
-```
+``` Java
 // Calculo de parámetros.
 void parameters(float tiempo, float tiempo1, float tiempo2){
   
@@ -138,7 +138,7 @@ Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void 
 ### Termómetro:
 
 Se encarga de mostrar la temperatura del clima, luego de ser calculada gracias a los valores obtenidos por los sensores. Este cuenta con las funciones: `void thermometer()` y `void ShowDegreesT()`. Donde la primera función se encarga de pintar un termómetro en la interfaz, usando las funciones `rect()` y `ellipse()` que se encuentran disponibles en la [documentación](https://processing.org/reference/) de Processing y la segunda función muestra el valor en grados centígrados que se muestra en el termómetro. El código utilizado se muestra a continuación:
-```
+``` Java
 // Interfaz del termómetro.
 void thermometer()
 {
