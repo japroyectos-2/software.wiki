@@ -7,12 +7,11 @@ Para recibir la señal proveniente del microcontrolador, se usó la libreria **_
 
 El algoritmo creado interpreta los parámetros recibidos y procede a mostrar estos en su lugar correspondiente en la interfaz. Ya que los parámetros obtenidos llegan como un bloque de datos, es necesario decodificar estos.
 
-El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica envíada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial. Dentro de esta función se encuentra una maquina de estados que comienza a funcionar a partir de que se detecta el inicio de un bloque de datos **_(Estado 1: Cabecera)_**. Luego se guarda el byte siguiente en la variable `con1`, correspondiente a los 8 bits menos significativos del primer dato recibido **_(Estado 2: Byte 1)_**, posteriormente, se guarda el byte siguiente en la variable `con2`, correspondiente a los 8 bits más significativos del primer dato recibido **_(Estado 3: Byte 2 y Decodificación)_**, en este estado como ya se tienen los 2 bytes correspondientes al dato, estos son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido para ser usado en la interfaz. Así mismo, en los siguientes estados se realiza el mismo procedimiento explicado hasta que el bloque de datos ha sido decodificado por completo. El código se muestra a continuación:
-
+El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica enviada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial se va a ejecutar. Dentro de esta función se encuentra una maquina de estados que comienza a funcionar a partir de que se detecta el inicio de un bloque de datos **_(Estado 1: Cabecera)_**. Luego se guarda el byte siguiente en la variable `con1`, correspondiente a los 8 bits más significativos del primer dato recibido **_(Estado 2: Byte 1)_**, posteriormente, se guarda el byte siguiente en la variable `con2`, correspondiente a los 8 bits menos significativos del primer dato recibido **_(Estado 3: Byte 2 y time1)_**, en este estado como ya se tienen los 2 bytes correspondientes al dato, estos son sumados para así obtener el tiempo de vuelo correspondiente a Norte-Sur `time1`. Así mismo, en los siguientes estados se realiza el mismo procedimiento explicado hasta que el bloque de datos ha sido decodificado por completo. Con los siguientes dos estados, se obtiene el tiempo de vuelo correspondiente a Este-Oeste `time2`. En los siguientes dos estados se recibe el dato enviado por el sensor acelerómetro el cual viene siguiendo los parámetros del protocolo implementado, es por esto, que luego de tener los dos bytes `con5` y `con6`, estos son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido para ser usado en la interfaz.  El código se muestra a continuación:
 ```
 // Loop infinito.
 void serialEvent(Serial Port){
-  byte[] in = new byte[7];   // Arreglo de bytes de entrada.
+  byte[] in = new byte[7];   // Arreglo de bytes de entrada. DEBE SER DE TAMAÑO 5 PARA DOS ANALÓGICOS.
   Port.readBytes(in);        // Leer paquete de bytes de entrada.
   
   for(int i=0;i<3;i++){   // Localizar la cabecera. CAMBIAR A 5 PARA DOS ANALÓGICOS.
@@ -32,38 +31,47 @@ void serialEvent(Serial Port){
           
         case 3:           // Parados en Byte 2 de Analógico 1.
           con2 = in[i];   // Se obtiene Byte 2.
-          buffer1 = decode(con1,con2);
-          buf1.append(decode(buffer1); // Guardar decodificación de valores en la lista de analógico 1.
+          //buffer1 = (long)(0.059605*(256*con1)+con2);
+          //if(buffer1 < 1000 && buffer1<3300){
+          //  print("Tiempo1: ");
+          //  println(buffer1);
+          //}
           estado = 4;
           break;
           
         case 4:           // Parados en Byte 1 de Analógico 2.
           con3 = in[i];   // Se obtiene Byte 3.
-          // decodificar digitales 3 y 4
           estado = 5;
           break;
           
         case 5:           // Parados en Byte 2 de Analógico 2.
           con4 = in[i];   // Se obtiene Byte 4.
-          buffer2=decode(con3,con4);
-          buf2.append(buffer2); // Guardar decodificación de valores en la lista de analógico 2.
+          //buffer2 = (long)(0.059605*(256*con1)+con2);
+          //if(buffer2 > 300 && buffer2<2800){
+          //  print("Tiempo2: ");
+          //  println(buffer2);
+          //}
           parameters(time, time1, time2);
           estado = 6;
           break;
           
-        case 6:           // Parados en Byte 1 de Analógico 3.
+        case 6:           // Parados en Byte 1 de Analógico 2.
           con5 = in[i];   // Se obtiene Byte 3.
           estado = 7;
           break;
           
-        case 7:           // Parados en Byte 2 de Analógico 3.
+        case 7:           // Parados en Byte 2 de Analógico 2.
           con6 = in[i];   // Se obtiene Byte 4.
           buffer3=decode(con5,con6);
-          buf3.append(buffer3); // Guardar decodificación de valores en la lista de analógico 3.
+          if(buffer3<2400 || buffer3>2900){
+            sismo=true;
+          }          
           estado = 1;
-          break;  
+          break; 
       } // switch()    
     } // if()
+  } // loop for()
+}  // serialEvent();
 ```
 ```
 // Decodificar protocolo.
@@ -81,7 +89,6 @@ int decode(byte con1, byte con2){
 }// decode()
 ```
 En el momento que ya se han recibido los valores de tiempo que llegan del microcontrolador, se llama a la función `void parameters(float tiempo, float tiempo1, float tiempo2)`, donde se realiza el procesamiento de los tiempos recibidos, `float tiempo` se refiere al tiempo de vuelo de umbral, que es lo observado en el osciloscopio cuando el sistema se encuentra sin ningún tipo de viento en ninguna dirección, `float tiempo1` se refiere al tiempo de vuelo recibido de los ultrasonidos Norte-Sur y `float tiempo2` se refiere al tiempo de vuelo recibido de los ultrasonidos Este-Oeste. Entre los parámetros que se cálculan en esta función estan: velocidad y dirección del viento, temperatura y velocidad del sonido. El código se muestra a continuación:
-
 ```
 // Calculo de parámetros.
 void parameters(float tiempo, float tiempo1, float tiempo2){
@@ -103,7 +110,15 @@ void parameters(float tiempo, float tiempo1, float tiempo2){
   }
   if(tiempo1<tiempo && tiempo2<tiempo){
     angle = ((180*(atan(vy/vx)))/PI);
-  } 
+  }
+  if(tiempo1>tiempo){
+    angle = ((180*(atan(vy/vx)))/PI) + 180;
+  }
+  if(tiempo1<tiempo){
+    angle = ((180*(atan(vy/vx)))/PI);
+  }else{
+    angle = ((180*(atan(vy/vx)))/PI) + 180;
+  }  
   
   // Para el cálculo de la temperatura.
   temperature = (pow((distance*(tiempo1+tiempo))/(40*tiempo1*tiempo),2)) - 273;
@@ -112,7 +127,6 @@ void parameters(float tiempo, float tiempo1, float tiempo2){
   sound = (distance*(tiempo1+tiempo))/(2*tiempo1*tiempo);
 } // parameters()
 ```
-
 La interfaz creada cuenta con una brújula junto un indicador de velocidad, un termómetro y una alerta de sismos. 
 
 ### Brújula:
@@ -154,8 +168,9 @@ void thermometer()
  for(i=1;i<=13;i++){
    rect(700,(i*30+40),40,3); // RELLENO
  }
+ 
  ShowDegreesT();
-} // thermometer()
+}
 
 // Valor a mostrar debajo del termómetro en °C
 void ShowDegreesT() 
@@ -165,9 +180,8 @@ void ShowDegreesT()
   textSize(21); 
   fill(255); 
   text("Degrees:  "+temperature1+"°C", 650, 575, 500, 60); 
-} // ShowDegreesT()
+}
 ```
-
 ### Alerta de sismos:
 
 Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en el sensor acelerómetro, básicamente la interfaz cambia a un color rojo en señal de que ha ocurrido un sismo. El cambio en la interfaz se muestra a continuación:
