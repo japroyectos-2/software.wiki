@@ -50,3 +50,5 @@ Las mediciones serán enviadas por medio de comunicación serial a una aplicaci�
 * Indicador de la velocidad del viento.
 * Termómetro, que indica la temperatura.
 * Alerta de sismo. 
+
+![](https://github.com/japroyectos-2/Hardware/blob/master/Estaci%C3%B3n%20meteorol%C3%B3gica.jpg)
