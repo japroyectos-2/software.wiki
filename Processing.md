@@ -18,7 +18,7 @@ void setup()
 ```
 En la función ` void draw()` se decide que pintar en la interfaz gráfica, es por esto que aquí se indican los procesos encargados de pintar la interfaz, que se explicarán más adelante en esta wiki. El código utilizado, se muestra a continuación:
 
-```
+``` Java
 void draw(){
     
     background(0);
