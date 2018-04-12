@@ -3,74 +3,58 @@
 ![Interfaz](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Interfaz.PNG)
 
 ## Documentación:
-Para recibir la señal proveniente del microcontrolador, se usó la libreria **_"Serial"_** suministrada por Processing que cuenta con funciones especificas para realizar la comunicación serial entre el microcontrolador y el computador.
+Para recibir la señal proveniente del microcontrolador, se usó la libreria **_"Serial"_** suministrada por Processing que cuenta con funciones especificas para realizar la comunicación serial entre el microcontrolador y el computador, se tiene problemas a la hora de recibir el tiempo de vuelo de cada canal, ya que este no es un valor constante y varía más de 100 u Seg entre cada valor, teniendo como consecuencia la no precisión de la brújula a la hora de medir el viento, aunque realizando pruebas para valores fijos, se comprobó que la brújula tiene un correcto funcionamiento.
 
 El algoritmo creado interpreta los parámetros recibidos y procede a mostrar estos en su lugar correspondiente en la interfaz. Ya que los parámetros obtenidos llegan como un bloque de datos, es necesario decodificar estos.
 
-El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica enviada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial se va a ejecutar. Dentro de esta función se encuentra una maquina de estados que comienza a funcionar a partir de que se detecta el inicio de un bloque de datos **_(Estado 1: Cabecera)_**. Luego se guarda el byte siguiente en la variable `con1`, correspondiente a los 8 bits más significativos del primer dato recibido **_(Estado 2: Byte 1)_**, posteriormente, se guarda el byte siguiente en la variable `con2`, correspondiente a los 8 bits menos significativos del primer dato recibido **_(Estado 3: Byte 2 y time1)_**, en este estado como ya se tienen los 2 bytes correspondientes al dato, estos son sumados para así obtener el tiempo de vuelo correspondiente a Norte-Sur `time1`. Así mismo, en los siguientes estados se realiza el mismo procedimiento explicado hasta que el bloque de datos ha sido decodificado por completo. Con los siguientes dos estados, se obtiene el tiempo de vuelo correspondiente a Este-Oeste `time2`. En los siguientes dos estados se recibe el dato enviado por el sensor acelerómetro el cual viene siguiendo los parámetros del protocolo implementado, es por esto, que luego de tener los dos bytes `con5` y `con6`, estos son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido para ser usado en la interfaz.  El código se muestra a continuación:
+El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica enviada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial se va a ejecutar. 
+
+Dentro de esta función se usa un ciclo do-while para localizar la cabecera del bloque de datos, ya que el primer byte que entra no suele ser la cabecera, es por esto que se necesita comprobar. Luego de ser encontrada la cabecera, se guardan el resto de bytes en un arreglo para hacer la conversión de cada uno de ellos a los valores de tiempo de vuelo y amplitud de la señal de entrada. Para la conversión del tiempo de vuelo, se usa una suma de bytes y luego esta es llevada a su equivalente en uSeg para su correcto funcionamiento, donde `buffer1` corresponde al tiempo de vuelo Norte-Sur y `buffer2` al tiempo de vuelo Este-Oeste. También, se realiza un promedio para tener más precisión a la hora de calcular los parámetros requeridos. Luego el 5to y 6to byte obtenido son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido del acelerómetro, para ser usado en la interfaz. El código se muestra a continuación:
+
 ``` Java
 // Loop infinito.
-void serialEvent(Serial Port){
-  byte[] in = new byte[7];   // Arreglo de bytes de entrada. DEBE SER DE TAMAÑO 5 PARA DOS ANALÓGICOS.
+void serialEvent(Serial Port) {
+  byte[] in = new byte[6];   // Tamaño del arreglo de bytes de entrada. 
+  byte[] dummy = new byte[1];
+
+  do {  // Para obtener la cabecera del bloque de datos.
+    Port.readBytes(dummy);
+  } while (dummy[0]!=-14);
+
   Port.readBytes(in);        // Leer paquete de bytes de entrada.
-  
-  for(int i=0;i<3;i++){   // Localizar la cabecera. CAMBIAR A 5 PARA DOS ANALÓGICOS.
-    if(in[i] == -14){   // int8 -14 = HEX F2.
-      found = true;  // En caso de haber sido encontrada la cabecera.
-    } //if() 2
-    if(found){
-      switch (estado){
-        case 1:           // Parados en la cabecera.
-          estado = 2;
-          break;
-        
-        case 2:           // Parados en Byte 1 de Analógico 1.
-          con1 = in[i];   // Se obtiene Byte 1.
-          estado = 3;
-          break;
-          
-        case 3:           // Parados en Byte 2 de Analógico 1.
-          con2 = in[i];   // Se obtiene Byte 2.
-          //buffer1 = (long)(0.059605*(256*con1)+con2);
-          //if(buffer1 < 1000 && buffer1<3300){
-          //  print("Tiempo1: ");
-          //  println(buffer1);
-          //}
-          estado = 4;
-          break;
-          
-        case 4:           // Parados en Byte 1 de Analógico 2.
-          con3 = in[i];   // Se obtiene Byte 3.
-          estado = 5;
-          break;
-          
-        case 5:           // Parados en Byte 2 de Analógico 2.
-          con4 = in[i];   // Se obtiene Byte 4.
-          //buffer2 = (long)(0.059605*(256*con1)+con2);
-          //if(buffer2 > 300 && buffer2<2800){
-          //  print("Tiempo2: ");
-          //  println(buffer2);
-          //}
-          parameters(time, time1, time2);
-          estado = 6;
-          break;
-          
-        case 6:           // Parados en Byte 1 de Analógico 2.
-          con5 = in[i];   // Se obtiene Byte 3.
-          estado = 7;
-          break;
-          
-        case 7:           // Parados en Byte 2 de Analógico 2.
-          con6 = in[i];   // Se obtiene Byte 4.
-          buffer3=decode(con5,con6);
-          if(buffer3<2400 || buffer3>2900){
-            sismo=true;
-          }          
-          estado = 1;
-          break; 
-      } // switch()    
-    } // if()
-  } // loop for()
+
+  // Para obtener el tiempo de vuelo Norte-Sur.
+  con1 = in[0];   // Se obtiene Byte 1.
+  con2 = in[1];   // Se obtiene Byte 2.
+  buffer1 = (256*con1)+con2;  // Conversión de valor.
+  buffer1 = (buffer1*59/1000)/1000000;  // Ajuste a microsegundos, es decir, algo de la forma 0.000758.
+
+  // Para obtener el tiempo de vuelo Este-Oeste.
+  con3 = in[2];   // Se obtiene Byte 3.
+  con4 = in[3];   // Se obtiene Byte 4.
+  buffer2 = (256*con3)+con4;  // Conversión de valor.
+  buffer2 = (buffer2*59/1000)/1000000;  // Ajuste a microsegundos, es decir, algo de la forma 0.000758.
+
+  // Para obtener un promedio de los tiempo de vuelo.
+  sumBuffer1 = sumBuffer1+buffer1; // Buffer para obtener promedio del tiempo de vuelo Norte-Sur.
+  sumBuffer2 = sumBuffer2+buffer2; // Buffer para obtener promedio del tiempo de vuelo Este-Oeste. 
+  countProm++;  // Contador que define cuantos valores de tiempo de vuelo se sumaran para sacar el promedio de estos.
+  if (countProm>=30) {  // Si ya se tienen 30 valores de tiempo de vuelo, se calcula el promedio.
+    buffer1 = sumBuffer1/30;
+    buffer2 = sumBuffer2/30;
+    parameters(time, buffer1, buffer2);
+    sumBuffer1=0;
+    sumBuffer2=0;
+    countProm=0;
+  }
+
+  // Para obtener el valor del acelerómetro, usando la decodificación del protocolo.
+  con5 = in[4];   // Se obtiene Byte 3.
+  con6 = in[5];   // Se obtiene Byte 4.
+  buffer3 = decode(con5, con6);
+  if (buffer3<2300 || buffer3>3000) { // Si el valor de entrada varía de los valores de estado estacionario, se producirá el sismo.
+    sismo=true;
+  }
 }  // serialEvent();
 ```
 ``` Java
@@ -88,7 +72,7 @@ int decode(byte con1, byte con2){
   return code;
 }// decode()
 ```
-En el momento que ya se han recibido los valores de tiempo que llegan del microcontrolador, se llama a la función `void parameters(float tiempo, float tiempo1, float tiempo2)`, donde se realiza el procesamiento de los tiempos recibidos, `float tiempo` se refiere al tiempo de vuelo de umbral, que es lo observado en el osciloscopio cuando el sistema se encuentra sin ningún tipo de viento en ninguna dirección, `float tiempo1` se refiere al tiempo de vuelo recibido de los ultrasonidos Norte-Sur y `float tiempo2` se refiere al tiempo de vuelo recibido de los ultrasonidos Este-Oeste. Entre los parámetros que se cálculan en esta función estan: velocidad y dirección del viento, temperatura y velocidad del sonido. El código se muestra a continuación:
+En el momento que ya se han recibido los valores de tiempo que llegan del microcontrolador, se llama a la función `void parameters(float tiempo, float tiempo1, float tiempo2)`, donde se realiza el procesamiento de los tiempos recibidos, `float tiempo` se refiere al tiempo de vuelo de referencia, que es la diferencia de tiempo observada en el osciloscopio entre la entrada y la salida de este cuando el sistema se encuentra sin ningún tipo de viento en ninguna dirección, `float tiempo1` se refiere al tiempo de vuelo recibido de los ultrasonidos Norte-Sur y `float tiempo2` se refiere al tiempo de vuelo recibido de los ultrasonidos Este-Oeste. Entre los parámetros que se cálculan en esta función estan: velocidad y dirección del viento, temperatura y velocidad del sonido. El código se muestra a continuación:
 ``` Java
 // Calculo de parámetros.
 void parameters(float tiempo, float tiempo1, float tiempo2){
@@ -99,24 +83,24 @@ void parameters(float tiempo, float tiempo1, float tiempo2){
   v = sqrt(pow(vx,2)+pow(vy,2));
   
   // Para cálculo de la dirección del viento.
-  if(tiempo1>tiempo && tiempo2<tiempo){
+  if(tiempo1>tiempo && tiempo2<tiempo){  // Tiempo Norte-Sur mayor a la referencia & Tiempo Este-Oeste menor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI) + 180;
   }
-  if(tiempo1<tiempo && tiempo2>tiempo){
+  if(tiempo1<tiempo && tiempo2>tiempo){  // Tiempo Norte-Sur menor a la referencia & Tiempo Este-Oeste mayor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI);  
   }
-  if(tiempo1>tiempo && tiempo2>tiempo){
+  if(tiempo1>tiempo && tiempo2>tiempo){  // Tiempo Norte-Sur mayor a la referencia & Tiempo Este-Oeste mayor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI) + 180;  
   }
-  if(tiempo1<tiempo && tiempo2<tiempo){
-    angle = ((180*(atan(vy/vx)))/PI);
+  if(tiempo1<tiempo && tiempo2<tiempo){  // Tiempo Norte-Sur menor a la referencia & Tiempo Este-Oeste menor a la referencia.
+    angle = ((180*(atan(vy/vx)))/PI);  
   }
-  if(tiempo1>tiempo){
+  if(tiempo1>tiempo){                    // Tiempo Norte-Sur mayor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI) + 180;
   }
-  if(tiempo1<tiempo){
+  if(tiempo1<tiempo){                    // Tiempo Norte-Sur menor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI);
-  }else{
+  }else{                                 // Tiempo Este-Oeste mayor a la referencia ó Tiempo Este-Oeste menor a la referencia.
     angle = ((180*(atan(vy/vx)))/PI) + 180;
   }  
   
@@ -129,11 +113,28 @@ void parameters(float tiempo, float tiempo1, float tiempo2){
 ```
 La interfaz creada cuenta con una brújula junto un indicador de velocidad, un termómetro y una alerta de sismos. 
 
+Además de esta tener un color degradado, de color azul, logrado gracias al código que se muestra a continuación:
+
+``` Java
+// Degradado de fondo Azul, para situación normal.
+void backgroudBlue()
+{
+  for (int k=255; k>0; k=k-1) 
+  { 
+    noStroke(); 
+    fill(0, 0, 255-k); 
+    ellipse(400, 310, 3.5*k, 3.5*k);
+  }
+} // backgroudBlue()
+```
+
 ### Brújula:
 
 Se encarga de mostrar la dirección del viento detectado por los sensores de ultrasonido, sea Norte, Sur, Este, Oeste o cualquier combinación entre ellos, se tomó el [algoritmo de un prototipo](https://forum.processing.org/one/topic/artificial-horizon-compass-18-4-2013.html) de brújula ya implementado en Processing y se le hizo el ajuste pertinente para los objetivos del proyecto. 
 
-Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void CircularScale()` y `void showDegreesB()`. Donde las tres primeras se encargan de pintar la estructura de la brújula en la interfaz y la cuarta de mostrar los valores en grados de la dirección del viento y la velocidad de este.
+Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void CircularScale()` y `void showDegreesB()`. Donde las tres primeras se encargan de pintar la estructura de la brújula en la interfaz y la cuarta de mostrar los valores en grados de la dirección del viento y la velocidad de este. 
+
+Ya que es un código de muchas lineas, se recomienda verlo en el código de Processing, adjunto al final de esta wiki.
 
 ### Termómetro:
 
@@ -187,5 +188,24 @@ void ShowDegreesT()
 Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en el sensor acelerómetro, básicamente la interfaz cambia a un color rojo en señal de que ha ocurrido un sismo. El cambio en la interfaz se muestra a continuación:
 
 ![Sismo](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Sismo.PNG)
+
+El código para realizar este cambio de color en la interfaz, se muestra a continuación:
+
+``` Java
+// Degradado de fondo Azul, para situación normal.
+void backgroudBlue()
+{
+  for (int k=255; k>0; k=k-1) 
+  { 
+    noStroke(); 
+    fill(0, 0, 255-k); 
+    ellipse(400, 310, 3.5*k, 3.5*k);
+  }
+} // backgroudBlue()
+```
+
+### Pruebas:
+
+
 
 Para descarga del algoritmo empleado en Processing. [Click aquí](https://github.com/japroyectos-2/software/tree/master/Processing/Interfaz)
