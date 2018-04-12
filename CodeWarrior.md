@@ -2,9 +2,13 @@ En este lenguaje de programación, se programa todo el funcionamiento del microc
 
 # Documentación:
 
+Los pines utilizados del microcontrolador para el desarrollo de este código, se muestran en el siguiente esquema:
+
+![Pines DEMOQE128](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/Pines%20DEMOQE128.png) 
+
 ## Generación de PWM para sensor ultrasonido (Emisor):
 
-Para el correcto funcionamiento de los sensores de ultrasonido (Emisor), fue necesario generar 8 pulsos a una frecuencia de 40 kHz, frecuencia a la que trabajan estos sensores. Los pulsos son generados gracias al microcontrolador y el componente de Processor Expert llamado _**"PWM"**_. Cada emisor necesita dos de estos componentes, con el objetivo de aumentar la amplitud de salida de la ráfaga para que el recepetor pueda detectar esta señal de emisión efectivamente. Así, se hizo uso de cuatro PWM's donde el 1 y el 3 se usaron para el Emisor Norte, el 2 y el 4 para el Emisor Sur. La configuración de los componentes PWM utilizados se muestra a continuación:
+Para el correcto funcionamiento de los sensores de ultrasonido (Emisor), fue necesario generar 8 pulsos a una frecuencia de 40 kHz, frecuencia a la que trabajan estos sensores. Los pulsos son generados gracias al microcontrolador y el componente de Processor Expert llamado _**"PWM"**_. Cada emisor necesita dos de estos componentes, con el objetivo de aumentar la amplitud de salida de la ráfaga para que el recepetor pueda detectar esta señal de emisión efectivamente. Así, se hizo uso de cuatro PWM's donde el 1 y el 3 se usaron para el Emisor Norte, el 2 y el 4 para el Emisor Sur, donde cada par de PWM's eran inversos entre sí, es decir, uno se inicia con polaridad "High" y el otro con polaridad "Low". La configuración de los componentes PWM utilizados se muestra a continuación:
 
 ![PWM_N-S](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/PWM_N-S.png)
 ![PWM_E-O](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/PWM_E-O.png)
@@ -184,5 +188,17 @@ El protocolo de comunicación implementado, se basa en un bloque de datos de 7 b
 * El sexto y séptimo byte, corresponde a la señal obtenida por el acelerómetro, el cual lleva la codificación del protocolo.
 
 Inicialmente, se realiza un shift a la derecha de 4 bits, debido a que la señal recibida por el ADC tiene un corrimiento hacia la izquierda, teniendo en los 4 bits menos significativos "0". Luego, se toman los 8 bits menos significativos a partir de una máscara y lo resultante es guardado en una variable (este será el byte menos significativo). A partir del valor obtenido al hacer el shifteo de 4bits, este es shifteado 7 bits a la derecha para luego obtener los 8 bits menos significativos de este a través de una máscara y poder ser almacenados en otra variable (este será el byte más significativo). Esta conversión se realiza para poder enviar en solo dos bytes lo correspondiente al valor de un analógico y dos digitales para así disminuir la frecuencia de envío, aunque para nuestro caso no se estén enviando señales digitales a la PC.
+
+### Señales de entrada:
+
+Para recibir en el microcontrolador la señal obtenida por el canal de adquisición del sensor de ultrasonido Receptor, se hizo uso del componente **_BitIO_**, y se configuró como entrada para poder detectar los cambios en la señal, para poder medir los tiempos de vuelo. La configuración utilizada se muestra a continuación:
+
+![Señales de entrada](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/Se%C3%B1ales%20de%20entrada.png)
+
+### Señales de prueba:
+
+Las señales para probar que el filtro digital estuviese funcionando correctamente, se generaron con el usó del componente **_BitIO_**, configurado como salida para así, este ser "1" o "0" en los momentos necesarios, para la comprobación. La configuración utilizada se muestra a continuación:
+
+![Señales de prueba](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/Prueba%20de%20salida.png)
 
 Para descarga del algoritmo empleado en CodeWarrior. [**Click Aquí**](https://github.com/japroyectos-2/software/tree/master/CodeWarrior/EstMeteor/Sources).
