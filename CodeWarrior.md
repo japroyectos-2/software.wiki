@@ -62,6 +62,10 @@ void TI2_OnInterrupt(void)
 
 ## Máquina de estados:
 
+La máquina de estados utilizada, sigue el diagrama mostrado a continuación.
+
+![Máquina de estados](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/M%C3%A1quina%20de%20estados.png)
+
 
 
 El código utilizado para la máquina de estados:
@@ -156,4 +160,4 @@ El código utilizado para la máquina de estados:
   }
 ```
 
-además del envío por comunicación serial al Processing, donde este ocurre cada 4 mSeg 
+Para descarga del algoritmo empleado en Processing. **Click Aquí.**
