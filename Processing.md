@@ -192,16 +192,21 @@ Se encarga de realizar una alerta en la interfaz cuando es detectado un sismo en
 El código para realizar este cambio de color en la interfaz, se muestra a continuación:
 
 ``` Java
-// Degradado de fondo Azul, para situación normal.
-void backgroudBlue()
-{
+// Degradado de fondo Rojo, para cuando hay sismo.
+void backgroudRed() {
   for (int k=255; k>0; k=k-1) 
   { 
     noStroke(); 
-    fill(0, 0, 255-k); 
-    ellipse(400, 310, 3.5*k, 3.5*k);
+    fill(255-k, 0, 0); 
+    ellipse(400, 310, 3.5*k, 3.5*k); 
+
+    fill(255);
+    textSize(40);
+    text("HA OCURRIDO UN SISMO", 160, 640);
+
+    sismo = false;
   }
-} // backgroudBlue()
+} // backgroudRed()
 ```
 
 ### Pruebas:
