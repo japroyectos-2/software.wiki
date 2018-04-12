@@ -4,20 +4,20 @@ En este lenguaje de programación, se programa todo el funcionamiento del microc
 
 ## Generación de PWM para sensor ultrasonido (Emisor):
 
-Para el correcto funcionamiento de los sensores de ultrasonido (Emisor), fue necesario generar 8 pulsos a una frecuencia de 40 kHz, frecuencia a la que trabajan estos sensores. Los pulsos son generados gracias al microcontrolador y el componente de Processor Expert llamado _**PWM**_. Cada emisor necesita dos de estos componentes, con el objetivo de aumentar la amplitud de salida de la ráfaga para que el recepetor pueda detectar esta señal de emisión efectivamente. Así, se hizo uso de cuatro PWM's donde el 1 y el 3 se usaron para el Emisor Norte, el 2 y el 4 para el Emisor Sur. La configuración de los componentes PWM utilizados se muestra a continuación:
+Para el correcto funcionamiento de los sensores de ultrasonido (Emisor), fue necesario generar 8 pulsos a una frecuencia de 40 kHz, frecuencia a la que trabajan estos sensores. Los pulsos son generados gracias al microcontrolador y el componente de Processor Expert llamado _**"PWM"**_. Cada emisor necesita dos de estos componentes, con el objetivo de aumentar la amplitud de salida de la ráfaga para que el recepetor pueda detectar esta señal de emisión efectivamente. Así, se hizo uso de cuatro PWM's donde el 1 y el 3 se usaron para el Emisor Norte, el 2 y el 4 para el Emisor Sur. La configuración de los componentes PWM utilizados se muestra a continuación:
 
 ![PWM_N-S](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/PWM_N-S.png)
 ![PWM_E-O](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/PWM_E-O.png)
 
 Cada PWM debe entrar en una etapa de espera para que la ráfaga de emisión llegue al sensor de ultrasonido usado como receptor, que es un tiempo aproximado de 758 uSeg, tomando como referencia la velocidad del sonido en 343 m/s. El tiempo de espera para las ráfagas de emisión se situó en 4 mSeg, valor necesario para que tanto la etapa de emisión del sensor Norte, como la del sensor Este no causen conflicto entre ellas.
 
-El tiempo de espera y el tiempo en que se genera o deja de generarse la ráfaga de pulsos de cada emisor, se logró haciendo uso del componente de Processor Expert llamado _**TimerInt**_, que fue configurado para generar una interrupción cada 200 uS, tal como se muestra a continuación:
+El tiempo de espera y el tiempo en que se genera o deja de generarse la ráfaga de pulsos de cada emisor, se logró haciendo uso del componente de Processor Expert llamado _**"TimerInt"**_, que fue configurado para generar una interrupción cada 200 uS, tal como se muestra a continuación:
 
 ![TimerInt](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/TI2_TimerInt.PNG)
 
 En la interrupción `void TI2_OnInterrupt(void)`, se empleó un contador `countPWM`, encargado de llevar un control de la cantidad de interrupciones generadas al momento de tomar decisiones. Además de una serie de condicionales, que dependiendo del valor del contador se generarán o no ráfagas de pulsos. Si el contador es igual a 1, se activarán los PWM correspondientes al Emisor Norte (PWM1 y PWM3), como un valor de contador son 200 uSeg, esto significa que basta con una interrupción para generar 8 pulsos de 25 uSeg, es decir, en la siguiente interrupción se desactivan los PWM que fueron activados. Luego de 10 interrupciones, es decir, 2 mSeg, se activan los PWM correspondientes al Emisor Este (PWM2 y PWM4) y en la 12va interrupción son desactivados. Este contador es reiniciado en la interrupción 20, es decir, a los 4 mSeg.
 
-A su vez, en esta misma interrupción, se maneja una máquina de estados, es decir, cuando debe cambiar cada estado de la máquina, además de activar el componente _**FreeCntr**_, componente encargado de medir los tiempos de vuelo de los canales Norte-Sur y Este-Oeste. El código utilizado se muestra a continuación:
+A su vez, en esta misma interrupción, se maneja una máquina de estados, es decir, cuando debe cambiar cada estado de la máquina, además de activar el componente _**"FreeCntr"**_, componente encargado de medir los tiempos de vuelo de los canales Norte-Sur y Este-Oeste. El código utilizado se muestra a continuación:
 
 ``` C
 void TI2_OnInterrupt(void)
@@ -171,5 +171,18 @@ El código utilizado para la máquina de estados:
 	  }  
   }
 ```
+## Protocolo de comunicación:
+
+El protocolo de comunicación implementado, se basa en un bloque de datos de 7 bytes. El encabezado y los 3 valores envíados. Donde, 
+
+* El primer byte, se refiere al encabezado, denotado por 0xF2, que es usado para reconocer cuando comienza la comunicación.
+
+* El segundo y tercer byte, corresponde al valor del tiempo de vuelo del canal Norte-Sur.
+
+* El cuarto y quinto byte, corresponde al valor del tiempo de vuelo del canal Este-Oeste.
+
+* El sexto y séptimo byte, corresponde a la señal obtenida por el acelerómetro, el cual lleva la codificación del protocolo.
+
+Inicialmente, se realiza un shift a la derecha de 4 bits, debido a que la señal recibida por el ADC tiene un corrimiento hacia la izquierda, teniendo en los 4 bits menos significativos "0". Luego, se toman los 8 bits menos significativos a partir de una máscara y lo resultante es guardado en una variable (este será el byte menos significativo). A partir del valor obtenido al hacer el shifteo de 4bits, este es shifteado 7 bits a la derecha para luego obtener los 8 bits menos significativos de este a través de una máscara y poder ser almacenados en otra variable (este será el byte más significativo). Esta conversión se realiza para poder enviar en solo dos bytes lo correspondiente al valor de un analógico y dos digitales para así disminuir la frecuencia de envío, aunque para nuestro caso no se estén enviando señales digitales a la PC.
 
 Para descarga del algoritmo empleado en Processing. [**Click Aquí**](https://github.com/japroyectos-2/software/tree/master/CodeWarrior/EstMeteor/Sources).
