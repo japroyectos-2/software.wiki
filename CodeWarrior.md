@@ -15,4 +15,49 @@ El tiempo de espera y el tiempo en que se genera o deja de generarse la ráfaga 
 
 ![TimerInt](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/TI2_TimerInt.PNG)
 
-En esta interrupción se empleó un contador `countPWM`, encargado de llevar un control de la cantidad de interrupciones generadas al momento de tomar decisiones. Además de una serie de condicionales, que dependiendo del valor del contador se generarán o no ráfagas de pulsos 
+En la interrupción `void TI2_OnInterrupt(void)`, se empleó un contador `countPWM`, encargado de llevar un control de la cantidad de interrupciones generadas al momento de tomar decisiones. Además de una serie de condicionales, que dependiendo del valor del contador se generarán o no ráfagas de pulsos. Si el contador es igual a 1, se activarán los PWM correspondientes al Emisor Norte (PWM1 y PWM3), como un valor de contador son 200 uSeg, esto significa que basta con una interrupción para generar 8 pulsos de 25 uSeg, es decir, en la siguiente interrupción se desactivan los PWM que fueron activados. Luego de 10 interrupciones, es decir, 2 mSeg, se activan los PWM correspondientes al Emisor Este (PWM2 y PWM4) y en la 12va interrupción son desactivados. Este contador es reiniciado en la interrupción 20, es decir, a los 4 mSeg.
+
+A su vez, en esta misma interrupción, se maneja una máquina de estados, es decir, cuando debe cambiar cada estado de la máquina, además de activar el componente `FreeCntr`, componente encargado de medir los tiempos de vuelo de los canales Norte-Sur y Este-Oeste. El código utilizado se muestra a continuación:
+
+``` C
+void TI2_OnInterrupt(void)
+{
+  /* Write your code here ... */
+	countPWM++; // Contador de interrupciones.
+		
+	if(countPWM==1){  // Para activar PWM's Emisor Norte.
+		pwm1Error = PWM1_Enable(); 
+		pwm3Error = PWM3_Enable();
+	}
+	if(countPWM==2){ // Para desactivar PWM's Emisor Norte.
+		pwm1Error = PWM1_Disable();
+		pwm3Error = PWM3_Disable();
+		if(dato == esperar){
+			FC1_Enable();  // Activar contador para el tiempo de vuelo.
+			dato = ultrasonido1; // Cambio de estado de la máquina de estados.
+			Bit3_SetVal(); // Se coloca una señal de salida en "1" Para saber donde se hizo el cambio de estados en el Osciloscopio.
+		}
+	}
+	if(countPWM==11){  // Para activar PWM's Emisor Este.
+		pwm2Error = PWM2_Enable();
+		pwm4Error = PWM4_Enable();
+	}
+	if(countPWM==12){  // Para desactivar PWM's Emisor Norte.
+		pwm2Error = PWM2_Disable();
+		pwm4Error = PWM4_Disable();
+		if(dato == esperar){
+			FC1_Enable(); // Activar contador para el tiempo de vuelo.
+			dato = ultrasonido2; // Cambio de estado de la máquina de estados.
+			Bit4_SetVal(); // Se coloca una señal de salida en "1" Para saber donde se hizo el cambio de estados en el Osciloscopio.
+		}
+	}
+	if(countPWM==20){ // Reincio de contador y cambio de estado de la máquina de estados.
+		if(dato == esperar){
+			dato=medir;
+		}
+		countPWM = 0;
+	}		
+}
+```
+
+además del envío por comunicación serial al Processing, donde este ocurre cada 4 mSeg 
