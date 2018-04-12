@@ -7,6 +7,36 @@ Para recibir la señal proveniente del microcontrolador, se usó la libreria **_
 
 El algoritmo creado interpreta los parámetros recibidos y procede a mostrar estos en su lugar correspondiente en la interfaz. Ya que los parámetros obtenidos llegan como un bloque de datos, es necesario decodificar estos.
 
+El código en Processing se maneja con el uso de dos funciones `void setup()` y `void draw()`, en la primera se declara el tamaño de la pantalla de la interfaz y se crean las variables para trabajar con la comunicación serial junto al microcontrolador. El código utilizado, se muestra a continuación:
+
+``` Java
+void setup()
+{
+    size(800,650);  // TAMAÑO DE VENTANA GRÁFICA.
+    Port = new Serial(this, Serial.list()[0], 115200);
+} // setup()
+```
+En la función ` void draw()` se decide que pintar en la interfaz gráfica, es por esto que aquí se indican los procesos encargados de pintar la interfaz, que se explicarán más adelante en esta wiki. El código utilizado, se muestra a continuación:
+
+```
+void draw(){
+    
+    background(0);
+    if(sismo){
+      backgroudRed();
+    }else
+    {
+      backgroudBlue();
+    }
+    fill(255);
+    textSize(30);
+    text("Estación Meteorológica", 230, 35);    
+    thermometer();
+    Compass(); 
+        
+} // draw()
+```
+
 El protocolo de información utilizado, envía un bloque de datos, en el que se encuentra una cabecera, seguida de pares de bytes correspondientes a cada señal analógica enviada por el microcontrolador. Para la decodificación de este bloque se usó la función `void serialEvent(Serial Port)`, que funciona como un loop infinito, cada vez que este reciba comunicación serial se va a ejecutar. 
 
 Dentro de esta función se usa un ciclo do-while para localizar la cabecera del bloque de datos, ya que el primer byte que entra no suele ser la cabecera, es por esto que se necesita comprobar. Luego de ser encontrada la cabecera, se guardan el resto de bytes en un arreglo para hacer la conversión de cada uno de ellos a los valores de tiempo de vuelo y amplitud de la señal de entrada. Para la conversión del tiempo de vuelo, se usa una suma de bytes y luego esta es llevada a su equivalente en uSeg para su correcto funcionamiento, donde `buffer1` corresponde al tiempo de vuelo Norte-Sur y `buffer2` al tiempo de vuelo Este-Oeste. También, se realiza un promedio para tener más precisión a la hora de calcular los parámetros requeridos. Luego el 5to y 6to byte obtenido son enviados a la función `int decode(byte con1, byte con2)`, donde se procede a decodificar el protocolo para así obtener el dato recibido del acelerómetro, para ser usado en la interfaz. El código se muestra a continuación:
@@ -211,6 +241,13 @@ void backgroudRed() {
 
 ### Pruebas:
 
+Para realizar las pruebas de la interfaz, ya que los valores de entrada del microcontrolador no eran constantes a la hora de generar viento en el sistema, se optó por tomar valores fijos en el código para verificar el funcionamiento de la interfaz, entre los resultados obtenidos, se tiene:
 
+* Si se disminuye el tiempo de vuelo en el canal Este-Oeste, es decir, que el viento viene dirección Este, se obtiene:
+![Viento Este.](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Viento%20por%20el%20este.PNG)
+* Si se disminuye el tiempo de vuelo en el canal Este-Oeste y se disminuye el tiempo de vuelo en el canal Norte-Sur, es decir, que el viento viene dirección Noreste, se obtiene:
+![Viento noreste](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Viento%20por%20el%20noreste.PNG)
+* Si se aumenta el tiempo de vuelo en el canal Este-Oeste y se aumenta el tiempo de vuelo en el canal Norte-Sur, es decir, que el viento viene dirección Suroeste, se obtiene:
+![Viento suroeste](https://github.com/japroyectos-2/software/blob/master/Images/Processing/Viento%20por%20el%20suroeste.PNG)
 
 Para descarga del algoritmo empleado en Processing. [Click aquí](https://github.com/japroyectos-2/software/tree/master/Processing/Interfaz)
