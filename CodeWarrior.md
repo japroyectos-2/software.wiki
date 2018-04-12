@@ -74,7 +74,9 @@ Como se dijo anteriormente, los cambios de estados de esta máquina son generado
 
 * Para el caso **_Esperar_**, es un estado en el que se espera hasta que este cambie para tomar alguna acción especifica, es decir, estaremos en este estado mientras las ráfagas de pulsos son envíadas y ningún dato es enviado a la PC. Además, se colocan en "0" las señales de salida, para indicar que nos encontramos en el estado esperar.
 
-* Para el caso **_Ultrasonido1_** y **_Ultrasonido2_**, en estos estados se calculan los tiempos de vuelo para los canales Norte-Sur y Este-Oeste, la idea en este caso, es encontrar el primer cambio en la señal recibida en el microcontrolador para, en este momento, medir el tiempo de vuelo, tiempo que tardó la onda emitida en llegar al receptor. Para evitar falsos cambios de la señal recibida, se crea una especie de filtro digital, con el que se filtran los pulsos recibidos que tengan un período menor a los esperados.
+* Para el caso **_Ultrasonido1_** y **_Ultrasonido2_**, en estos estados se calculan los tiempos de vuelo para los canales Norte-Sur y Este-Oeste, la idea en este caso, es encontrar el primer cambio en la señal recibida en el microcontrolador para, en este momento, medir el tiempo de vuelo, tiempo que tardó la onda emitida en llegar al receptor. Para evitar falsos cambios de la señal recibida, se crea una especie de filtro digital, con el que se filtran los pulsos recibidos que tengan un período menor a los esperados. Lo cual se muestra en el CH2 correspondiente al osciloscopio en la siguiente figura:
+
+![Pruebas](https://github.com/japroyectos-2/software/blob/master/Images/CodeWarrior/Pruebas.jpeg)
 
 * Para el caso **_Medir_**, en este estado, se procede a separar los enteros de 16 bits en 2 bytes para el caso de los tiempos de vuelo. Además de recibir el valor proveniente del canal de adquisición del acelerómetro, gracias al componente de Processor Expert llamado _**"ADC"**_ y a este valor recibido se le aplica el protocolo de comunicación. La configuración de este componente se muestra a continuación:
 
