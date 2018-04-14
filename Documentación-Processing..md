@@ -166,6 +166,10 @@ Este cuenta con las funciones: `void Compass()`, `void CompassPointer()`, `void 
 
 Ya que es un código de muchas lineas, se recomienda verlo en el código de Processing, adjunto al final de esta wiki.
 
+La lógica para marcar la dirección del viento en esta brújula, sigue con lo indicado en el siguiente diagrama:
+
+![Dirección del viento](https://github.com/japroyectos-2/Hardware/blob/master/Im%C3%A1genes/Direcciones%20del%20viento.JPG)
+
 ### Termómetro:
 
 Se encarga de mostrar la temperatura del clima, luego de ser calculada gracias a los valores obtenidos por los sensores. Este cuenta con las funciones: `void thermometer()` y `void ShowDegreesT()`. Donde la primera función se encarga de pintar un termómetro en la interfaz, usando las funciones `rect()` y `ellipse()` que se encuentran disponibles en la [documentación](https://processing.org/reference/) de Processing y la segunda función muestra el valor en grados centígrados que se muestra en el termómetro. El código utilizado se muestra a continuación:
